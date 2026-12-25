@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>People Book</title>
+<meta name="claude:search" content="A private address book and gift idea keeper. Add people and see their contact details, birthdays, gift ideas, likes and notes on profile cards with a fixed layout. Works like a simple personal CRM.">
+<style>
+:root{--bg:#2f3a24;--bgink:#f3eedf;--card:#f4efe1;--ink:#2e2c22;--mute:#6b6750;--line:#d5cdb2;--accent:#56683a;--on:#fbf8ee;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+.app{display:grid;grid-template-columns:260px 1fr;gap:20px;max-width:1100px;margin:auto;padding:20px}
+@media(max-width:700px){.app{grid-template-columns:1fr}}
+h1,h2{font-family:"Palatino Linotype",Palatino,Georgia,serif;font-weight:400;margin:0}
+input,textarea{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+textarea{min-height:90px;resize:vertical}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--on)}
+button:disabled{opacity:.5;cursor:default}
+aside{display:flex;flex-direction:column;gap:10px}
+#list button{display:block;width:100%;text-align:left;margin-bottom:6px;overflow-wrap:anywhere}
+#list button.on{border-color:var(--accent);box-shadow:inset 3px 0 var(--accent)}
+.head{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.av{width:64px;height:64px;border-radius:50%;background:var(--accent);color:var(--on);display:grid;place-items:center;font:28px Georgia,serif}
+.head .t{flex:1;min-width:160px;overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:520px){.grid{grid-template-columns:1fr}}
+.f{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere}
+label,.f b{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.wide{grid-column:1/-1}
+.empty{color:var(--mute)}
+#status{color:var(--mute);font-size:13px}
+.page{position:relative;background:var(--card);border-radius:4px 18px 18px 4px;border-left:14px solid #B28558;box-shadow:4px 4px 0 var(--line),8px 8px 0 var(--accent);padding:36px 32px 48px 64px;min-height:70vh;overflow-wrap:anywhere;font:17px/32px "Palatino Linotype",Palatino,Georgia,serif}
+.page::before{content:"";position:absolute;top:0;bottom:0;left:40px;border-left:2px solid var(--line)}
+.page h2{font:38px/48px "Segoe Print","Bradley Hand","Palatino Linotype",cursive;color:var(--accent)}
+.page h3{margin:32px 0 0;font:italic 19px/32px "Palatino Linotype",Palatino,Georgia,serif;color:var(--accent)}
+.entry{white-space:pre-wrap;background:repeating-linear-gradient(transparent 0 31px,var(--line) 31px 32px)}
+.sub{font-style:italic;color:var(--mute)}
+.page .tools{float:right;display:flex;gap:8px}.page .tools button{font:15px system-ui,sans-serif}
+@media(max-width:520px){.page{padding:24px 16px 32px 36px}.page::before{left:18px}}
+h1,#status,#main .empty,#main label{color:var(--bgink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{padding:4px 10px}.chips button.on{background:var(--card);box-shadow:inset 0 -3px var(--accent);font-weight:600}
+.note{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row input,.row select{width:auto;flex:1;min-width:130px}
+select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px}
+.page .soon{padding:12px 0;border-bottom:1px solid var(--line);line-height:26px}
+.page .soon button,.page .entry button{display:inline;border:0;background:none;padding:0;margin:0;font:inherit;color:var(--accent);text-decoration:underline;border-radius:0}
+.page .soon button{display:block;font-size:21px;font-weight:700;text-align:left}
+#list{background:var(--card);border-radius:4px 14px 14px 4px;border-left:8px solid #b28558;overflow:hidden}
+#list:empty{display:none}
+#list button{display:flex;align-items:center;gap:12px;margin:0;padding:10px 14px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;box-shadow:none}
+#list button:last-child{border-bottom:0}
+#list button.on{background:var(--line);box-shadow:none}
+.dot{flex:none;width:36px;height:36px;border-radius:50%;background:var(--accent);color:var(--on);display:grid;place-items:center;font:18px Georgia,serif}
+.who{font:19px/1.3 "Palatino Linotype",Palatino,Georgia,serif;min-width:0}.who small{display:block;font:italic 13px/1.4 Georgia,serif;color:var(--mute)}
+.chips button.on{background:var(--accent);color:var(--on);border-color:var(--line);box-shadow:none}
+.little{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:4px}
+.little div{border:1px solid var(--line);border-radius:10px;padding:6px 10px;line-height:24px}
+.little small{display:block;font-style:italic;font-size:13px;color:var(--mute)}
+.grid select{width:100%}
+</style></head><body>
+<div class="app">
+<aside>
+<h1>People Book</h1>
+<input id="q" placeholder="Search names, gifts, notes…" aria-label="Search">
+<button class="primary" id="add" disabled>Add person</button>
+<div id="status">Loading…</div>
+<button id="home">Birthdays</button>
+<div class="chips" id="chips"></div>
+<div id="list"></div>
+<button id="arch">Archive</button>
+<button id="exp" disabled>Save a backup</button>
+<button id="imp" disabled>Restore a backup</button>
+<input type="file" id="file" accept=".json" hidden>
+</aside>
+<main id="main"></main>
+</div>
+<script>
+const F=[['name','Name'],['relation','Relationship'],['group','Group'],['birthday','Birthday'],['dates','Other important dates'],['phone','Phone'],['email','Email'],['address','Address',1,1],['gifts','Gift ideas',1,1],['likes','Likes',1],['dislikes','Dislikes and allergies',1],['sizes','Sizes',1],['jewelry','Jewelry'],['color','Favorite color'],['flower','Favorite flowers'],['drink','Coffee or tea order'],['treat','Favorite treat'],['scent','Favorite scent'],['notes','Notes',1]];
+const LITTLE=['jewelry','color','flower','drink','treat','scent'];
+const OPTS={group:['Friends','Family','Work'],jewelry:['Silver','Gold','Black','Mixed']};
+const $=id=>document.getElementById(id);
+let people=[],sel=null,editing=false,col=null,showArch=false,group='';
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function btn(text,fn,cls){const b=el('button',cls,text);b.onclick=fn;return b}
+const MONTHS=[['jan'],['feb'],['mar','már'],['apr','ápr'],['may','máj'],['jun','jún'],['jul','júl'],['aug'],['sep','sze'],['oct','okt'],['nov'],['dec']];
+function nextBirthday(text){
+  const t=(text||'').toLowerCase(),n=(t.match(/\d+/g)||[]).map(Number);
+  const year=n.find(x=>x>1900),r=n.filter(x=>x<=31);
+  let month=MONTHS.findIndex(a=>a.some(x=>t.includes(x)))+1,day=r[0];
+  if(!month){[month,day]=r;if(month>12)[month,day]=[day,month]}
+  if(!(month>=1&&month<=12&&day>=1&&day<=new Date(2000,month,0).getDate()))return null;
+  const now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  let d=new Date(now.getFullYear(),month-1,day);
+  if(d<today)d=new Date(now.getFullYear()+1,month-1,day);
+  return {date:d,days:Math.round((d-today)/864e5),age:year?d.getFullYear()-year:null};
+}
+function home(){
+  const box=el('div');
+  const soon=people.filter(p=>!p.archived).map(p=>({p,b:nextBirthday(p.birthday)})).filter(x=>x.b&&x.b.days<=30).sort((a,b)=>a.b.days-b.b.days);
+  const page=el('article','page');page.append(el('h2','','Coming up'));
+  if(!soon.length)page.append(el('div','sub','No birthdays in the next 30 days.'));
+  for(const {p,b} of soon){
+    const when=b.days===0?'Today!':b.days===1?'Tomorrow':'In '+b.days+' days';
+    const line=el('div','soon');
+    const open=btn(p.name,()=>{sel=p.id;showArch=false;group='';render()});
+    line.append(open,el('div','sub',when+' · '+b.date.toLocaleDateString('en-GB',{day:'numeric',month:'long'})+(b.age>0?' · turns '+b.age:'')));
+    page.append(line);
+  }
+  box.append(page);return box;
+}
+function chips(){
+  $('chips').replaceChildren(...['','Friends','Family','Work'].map(g=>btn(g||'All',()=>{group=g;sel=null;editing=false;render()},g===group?'on':'')));
+}
+async function keep(p){
+  try{await col.doc(p.id).set(p);people=people.filter(x=>x.id!==p.id).concat(p);render()}
+  catch(e){$('status').textContent='Could not save that change.'}
+}
+function giftForm(p){
+  const row=el('div','row'),gift=el('input'),date=el('input'),how=el('select');
+  gift.placeholder='What did you give?';gift.setAttribute('aria-label','Gift');date.type='date';date.setAttribute('aria-label','Date given');
+  how.append(...['Not sure yet','Loved it','Liked it','Not their thing'].map(t=>el('option','',t)));
+  row.append(gift,date,how,btn('Save gift',()=>{
+    if(!gift.value.trim()){gift.focus();return}
+    keep({...p,history:(p.history||[]).concat({gift:gift.value.trim(),date:date.value,how:how.value})});
+  }));
+  return row;
+}
+function renderList(){
+  chips();
+  $('arch').textContent=showArch?'Back to my people':'Archive ('+people.filter(p=>p.archived).length+')';
+  const q=$('q').value.toLowerCase();
+  const shown=people.filter(p=>!!p.archived===showArch&&(!group||p.group===group)&&F.some(([k])=>(p[k]||'').toLowerCase().includes(q))).sort((a,b)=>a.name.localeCompare(b.name,'hu'));
+  $('list').replaceChildren(...shown.map(p=>{
+    const b=btn('',()=>{sel=p.id;editing=false;render()},p.id===sel?'on':''),t=el('span','who',p.name),small=p.relation||p.group;
+    if(small)t.append(el('small','',small));
+    b.append(el('span','dot',[...p.name][0].toUpperCase()),t);
+    return b;
+  }));
+}
+function render(){
+  renderList();
+  const m=$('main'),p=people.find(x=>x.id===sel);
+  if(editing)return form(p||{});
+  if(!p){m.replaceChildren(showArch?el('p','empty','Archived people are kept here. Choose one to view or restore.'):home());return}
+const page=el('article','page');
+  const tools=el('div','tools');
+  tools.append(btn('Edit',()=>{editing=true;render()}),btn(p.archived?'Restore':'Archive',async()=>{
+    const archived=!p.archived;
+    try{
+      await col.doc(p.id).set({...p,archived});
+      people=people.filter(x=>x.id!==p.id).concat({...p,archived});
+      showArch=false;sel=archived?null:p.id;render();
+    }catch(e){$('status').textContent='Could not save that change.'}
+  }));
+  page.append(tools,el('h2','',p.name));
+  const sub=[p.relation,p.group].filter(Boolean).join(' · ');
+  if(sub)page.append(el('div','sub',sub));
+  const little=F.filter(f=>LITTLE.includes(f[0])&&p[f[0]]);
+  if(little.length){
+    const box=el('div','little');
+    for(const [k,label] of little){const c=el('div');c.append(el('small','',label),el('span','',p[k]));box.append(c)}
+    page.append(el('h3','','Little things'),box);
+  }
+  for(const [k,label] of F.filter(f=>!['name','relation','group',...LITTLE].includes(f[0]))){
+    if(p[k])page.append(el('h3','',label),el('div','entry',p[k]));
+  }
+  if((p.history||[]).length){
+    page.append(el('h3','','Gift history'));
+    [...p.history].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).forEach(h=>{
+      const line=el('div','entry',[h.date.replaceAll('-','.'),h.gift,h.how].filter(Boolean).join(' · ')+' ');
+      let armed=false;
+      const x=btn('Remove',()=>{if(!armed){armed=true;x.textContent='Sure?';return}keep({...p,history:p.history.filter(y=>y!==h)})});
+      line.append(x);page.append(line);
+    });
+  }
+  const add=btn('Add a given gift',()=>add.replaceWith(giftForm(p)));
+  page.append(el('h3',''),add);
+  m.replaceChildren(page);
+}
+function form(p){
+  const g=el('div','grid'),inputs={};
+  for(const [k,label,multi,wide] of F){
+    const w=el('div',wide?'wide':''),l=el('label','',label),i=el(OPTS[k]?'select':multi?'textarea':'input');
+    if(OPTS[k])i.append(...['',...OPTS[k]].map(g=>{const o=el('option','',g||'None');o.value=g;return o}));
+    i.id=l.htmlFor='f_'+k;i.value=p[k]||'';inputs[k]=i;w.append(l,i);g.append(w);
+  }
+  const bar=el('div','head wide'),msg=el('span','empty');
+  const save=btn('Save',async()=>{
+    const data={};for(const k in inputs)data[k]=inputs[k].value.trim();
+    if(p.archived)data.archived=true;
+    if(p.history)data.history=p.history;
+    if(!data.name){msg.textContent='Please add a name.';return}
+    save.disabled=true;msg.textContent='Saving…';
+    const id=p.id||'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    try{
+      await col.doc(id).set(data);
+      people=people.filter(x=>x.id!==id).concat({...data,id});
+      sel=id;editing=false;render();
+    }catch(e){save.disabled=false;msg.textContent='Could not save. Your text is still here, please try again.'}
+  },'primary');
+  bar.append(save,btn('Cancel',()=>{editing=false;render()}));
+  if(p.id){
+    let armed=false;
+    const del=btn('Delete',async()=>{
+      if(!armed){armed=true;del.textContent='Click again to delete';return}
+      try{await col.doc(p.id).delete();people=people.filter(x=>x.id!==p.id);sel=null;editing=false;render()}
+      catch(e){msg.textContent='Could not delete, please try again.'}
+    });
+    bar.append(del);
+  }
+  bar.append(msg);
+  $('main').replaceChildren(g,bar);
+}
+$('q').oninput=renderList;
+$('home').onclick=()=>{sel=null;editing=false;showArch=false;render()};
+$('arch').onclick=()=>{showArch=!showArch;sel=null;editing=false;render()};
+$('add').onclick=()=>{showArch=false;sel=null;editing=true;render()};
+// Relative URL: Home Assistant serves the page under a changing ingress path
+async function api(method,id,body){
+  const r=await fetch('api/people'+(id==null?'':'/'+encodeURIComponent(id)),{method,headers:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  return r.json();
+}
+col={doc:id=>({set:d=>api('PUT',id,d),delete:()=>api('DELETE',id)})};
+$('exp').onclick=()=>{
+  const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(people,null,2)],{type:'application/json'}));
+  a.download='people-book-backup.json';a.click();
+};
+$('imp').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+  try{
+    const data=JSON.parse(await e.target.files[0].text());
+    if(!Array.isArray(data)||!data.every(p=>p&&p.id&&typeof p.name==='string'&&p.name))throw 0;
+    const ids=new Set(data.map(p=>p.id));
+    const merged=people.filter(p=>!ids.has(p.id)).concat(data);
+    await api('PUT',null,data);people=merged;editing=false;render();$('status').textContent='Backup restored.';
+  }catch(x){$('status').textContent='That file could not be restored.'}
+  e.target.value='';
+};
+async function load(){
+  try{
+    const data=await api('GET');
+    // Never redraw over a form that is being filled in
+    if($('main').querySelector('input'))return;
+    people=data;$('status').textContent='';
+    for(const id of ['add','exp','imp'])$(id).disabled=false;
+    render();
+  }catch(e){$('status').textContent='Could not load your people. Please reload the page.'}
+}
+// Pick up changes made on another device
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+load();
+</script>
+</body></html>
